@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mint Elevator — Demo</title>
+  <style>
+    :root{--bg:#f7f8fb;--card:#fff;--muted:#6b7280;--border:#e5e7eb;--text:#0f172a;--accent:#10b981}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:800}
+    .title{font-size:20px;font-weight:700} .subtitle{color:var(--muted);font-size:12px}
+    .grid{display:grid;gap:12px} .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    .card-h{padding:12px 16px;border-bottom:1px solid var(--border);font-weight:600}
+    .card-c{padding:12px 16px}
+    .kpi{font-size:28px;font-weight:800} .muted{color:var(--muted);font-size:12px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{border:1px solid var(--border);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+    input,textarea,select{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+    table{width:100%;border-collapse:collapse} th,td{padding:8px;border-top:1px solid var(--border);text-align:left;font-size:14px}
+    .tabs{display:flex;gap:8px;margin-top:16px;margin-bottom:8px} .tab{padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:pointer}
+    .tab.active{background:#111;color:#fff;border-color:#111}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px}
+    .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);padding:8px 12px;border-radius:9999px;background:#111;color:#fff;font-size:12px}
+    .dialog{position:fixed;left:50%;top:15%;transform:translateX(-50%);background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:16px;min-width:360px;z-index:20}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <div class="title">Mint Elevator — Үйл ажиллагааны төв</div>
+          <div class="subtitle">Борлуулалт · Угсралт · Засвар үйлчилгээ · Нөөц</div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="openModal">Засварын дуудлага</button>
+      </div>
+    </div>
+
+    <div class="grid grid-4" style="margin-bottom:12px">
+      <div class="card"><div class="card-h">Нийт нээлттэй дуудлага</div><div class="card-c"><span class="kpi" id="kpiOpen">0</span> <span class="muted">open</span></div></div>
+      <div class="card"><div class="card-h">Ажиллаж буй дуудлага</div><div class="card-c"><span class="kpi" id="kpiInprog">0</span> <span class="muted">in progress</span></div></div>
+      <div class="card"><div class="card-h">SLA биелэлт (30 хоног)</div><div class="card-c"><span class="kpi">92%</span></div></div>
+      <div class="card"><div class="card-h">Нөөц багатай сэлбэг</div><div class="card-c"><span class="kpi" id="kpiLow">0</span> <span class="muted">items</span></div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="tickets">Засвар</button>
+      <button class="tab" data-tab="install">Угсралт</button>
+      <button class="tab" data-tab="inventory">Сэлбэг</button>
+    </div>
+
+    <div id="viewTickets" class="card">
+      <div class="card-h">Засварын дуудлагын жагсаалт</div>
+      <div class="card-c">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <input placeholder="Хайх…" id="q" />
+          <button class="btn" id="exportCsv">CSV экспорт</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>ID</th><th>Харилцагч</th><th>Төхөөрөмж</th><th>Асуудал</th><th>Төлөв</th><th>Яаралтай</th><th>Огноо</th><th></th></tr></thead>
+            <tbody id="ticketsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewInstall" class="card hidden">
+      <div class="card-h">Угсралтын төслүүд — үе шат</div>
+      <div class="card-c">
+        <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:12px" id="installs"></div>
+      </div>
+    </div>
+
+    <div id="viewInventory" class="card hidden">
+      <div class="card-h">Сэлбэг ба материал</div>
+      <div class="card-c">
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>SKU</th><th>Нэр</th><th>Байршил</th><th>Нөөц</th><th>Доод түвшин</th><th></th></tr></thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <div id="modal" class="dialog hidden">
+      <div style="font-weight:700;margin-bottom:8px">Шинэ засварын дуудлага</div>
+      <div class="row" style="flex-direction:column;align-items:stretch;gap:8px">
+        <div><div class="muted">Харилцагч</div><input id="fCustomer" placeholder="Ж: Астра Плаза ХХК" /></div>
+        <div><div class="muted">Төхөөрөмж / Нэгж</div><input id="fUnit" placeholder="Ж: ELEV-AP-02" /></div>
+        <div><div class="muted">Асуудлын тайлбар</div><textarea id="fIssue" rows="3" placeholder="Хаалга хаагдах үед дуу чимээ"></textarea></div>
+        <div><div class="muted">Яаралтай байдал</div>
+          <select id="fPriority"><option>Low</option><option selected>Medium</option><option>High</option></select>
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <button class="btn" id="cancelModal">Болих</button>
+        <button class="btn" id="saveTicket">Үүсгэх</button>
+      </div>
+    </div>
+
+    <div class="muted" style="margin-top:16px;font-size:12px">© 2025 Mint Elevator — Демо.</div>
+  </div>
+
+  <script>
+    // --- Seed data ---
+    const stages = ["Lead","Quote","Contract","Design","Installation","Commissioning","Handover"];
+    let tickets = [
+      { id:"T-1001", customer:"Астра Плаза ХХК", unit:"ELEV-AP-02", issue:"Шинэчлэлтийн дараа хаалга дуу гарч байна", priority:"High", status:"Open", createdAt:"2025-08-01" },
+      { id:"T-1002", customer:"Наран Молл", unit:"ELEV-NM-01", issue:"Дуудлага хүлээх хугацаа удаан", priority:"Medium", status:"In Progress", createdAt:"2025-08-05" },
+      { id:"T-1003", customer:"Их хотын цамхаг", unit:"ELEV-ICT-06", issue:"Түвшинд очихгүй байна", priority:"High", status:"Open", createdAt:"2025-08-10" },
+    ];
+    let installs = [
+      { id:"P-501", customer:"Их хотын цамхаг", model:"Gearless 1000kg", address:"ХУД, 15-р хороо", stage:"Design" },
+      { id:"P-502", customer:"Астра Плаза ХХК", model:"Machine-room 800kg", address:"СБД, 1-р хороо", stage:"Installation" },
+      { id:"P-503", customer:"Наран Молл", model:"Panoramic 1600kg", address:"БГД, 6-р хороо", stage:"Commissioning" },
+    ];
+    let inventory = [
+      { sku:"INV-CTRL-01", name:"Controller Board", stock:12, min:5, location:"Warehouse A" },
+      { sku:"INV-DRV-02", name:"VVVF Drive", stock:4, min:6, location:"Warehouse B" },
+      { sku:"INV-DOOR-03", name:"Door Operator", stock:9, min:4, location:"Truck #2" },
+    ];
+
+    const el = sel => document.querySelector(sel);
+    const els = sel => Array.from(document.querySelectorAll(sel));
+
+    function toast(msg){ const t=el('#toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),1400); }
+
+    function renderKPIs(){
+      el('#kpiOpen').textContent = tickets.filter(t=>t.status==='Open').length;
+      el('#kpiInprog').textContent = tickets.filter(t=>t.status==='In Progress').length;
+      el('#kpiLow').textContent = inventory.filter(i=> i.stock <= i.min).length;
+    }
+
+    function renderTickets(){
+      const q = el('#q').value.toLowerCase();
+      const rows = tickets.filter(t => !q || [t.id,t.customer,t.unit,t.issue,t.status].some(x=>String(x).toLowerCase().includes(q)))
+        .map(t => `<tr>
+          <td>${t.id}</td><td>${t.customer}</td><td>${t.unit}</td>
+          <td title="${t.issue}" style="max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.issue}</td>
+          <td><span class="pill">${t.status}</span></td>
+          <td><span class="pill">${t.priority}</span></td>
+          <td>${t.createdAt}</td>
+          <td><button class="btn" data-cycle="${t.id}">Төлөв солих</button></td>
+        </tr>`).join('');
+      el('#ticketsBody').innerHTML = rows || `<tr><td colspan="8" class="muted" style="text-align:center;padding:16px">Илэрц олдсонгүй</td></tr>`;
+    }
+
+    function renderInstalls(){
+      el('#installs').innerHTML = installs.map(p=>{
+        const dots = stages.map((s,idx)=>`<div style="display:flex;align-items:center;gap:6px"><div style="width:10px;height:10px;border-radius:9999px;background:${stages.indexOf(p.stage)>=idx?'#16a34a':'#e5e7eb'}"></div></div>`).join('');
+        return `<div class="card" style="padding:12px">
+          <div style="display:flex;justify-content:space-between;gap:8px"><div><div style="font-weight:700">${p.id} · ${p.customer}</div><div class="muted">${p.model} — ${p.address}</div></div><span class="pill">${p.stage}</span></div>
+          <div style="height:8px"></div>
+          <div class="row">${dots}</div>
+          <div class="row" style="margin-top:8px"><button class="btn" data-move="${p.id}:-1">Буцах</button><button class="btn" data-move="${p.id}:1">Дараагийн шат</button></div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderInventory(){
+      el('#invBody').innerHTML = inventory.map(i=>`<tr>
+        <td>${i.sku}</td><td>${i.name}</td><td>${i.location}</td><td>${i.stock}</td><td>${i.min}</td>
+        <td><button class="btn" data-inc="${i.sku}">+1 орлого</button></td>
+      </tr>`).join('');
+    }
+
+    function exportCSV(){
+      const headers = ["ID","Customer","Unit","Issue","Priority","Status","CreatedAt"];
+      const rows = tickets.map(t=>[t.id,t.customer,t.unit,`"${t.issue.replaceAll('"','""')}"`,t.priority,t.status,t.createdAt]);
+      const csv = [headers.join(','), ...rows.map(r=>r.join(','))].join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = `tickets_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url); toast('CSV экспорт бэлэн');
+    }
+
+    // --- Events ---
+    els('.tab').forEach(b=> b.addEventListener('click', e=>{
+      els('.tab').forEach(x=>x.classList.remove('active')); e.target.classList.add('active');
+      const tab = e.target.getAttribute('data-tab');
+      el('#viewTickets').classList.add('hidden');
+      el('#viewInstall').classList.add('hidden');
+      el('#viewInventory').classList.add('hidden');
+      if(tab==='tickets') el('#viewTickets').classList.remove('hidden');
+      if(tab==='install') el('#viewInstall').classList.remove('hidden');
+      if(tab==='inventory') el('#viewInventory').classList.remove('hidden');
+    }));
+
+    el('#q').addEventListener('input', renderTickets);
+    el('#exportCsv').addEventListener('click', exportCSV);
+
+    document.body.addEventListener('click', e=>{
+      const t = e.target;
+      if(t.matches('[data-cycle]')){
+        const id = t.getAttribute('data-cycle');
+        tickets = tickets.map(x=> x.id===id ? {...x, status: x.status==='Open' ? 'In Progress' : x.status==='In Progress' ? 'Resolved':'Open'} : x);
+        renderTickets(); renderKPIs(); toast('Төлөв шинэчлэгдлээ');
+      }
+      if(t.matches('[data-move]')){
+        const [id, dir] = t.getAttribute('data-move').split(':');
+        installs = installs.map(p=>{ if(p.id!==id) return p; const idx = stages.indexOf(p.stage); const next = Math.max(0, Math.min(stages.length-1, idx+Number(dir))); return {...p, stage: stages[next]};});
+        renderInstalls();
+      }
+      if(t.matches('[data-inc]')){
+        const sku = t.getAttribute('data-inc');
+        inventory = inventory.map(i=> i.sku===sku ? {...i, stock:i.stock+1} : i);
+        renderInventory(); renderKPIs(); toast(`${sku}: +1 орлого`);
+      }
+    });
+
+    el('#openModal').addEventListener('click', ()=> el('#modal').classList.remove('hidden'));
+    el('#cancelModal').addEventListener('click', ()=> el('#modal').classList.add('hidden'));
+    el('#saveTicket').addEventListener('click', ()=>{
+      const customer = el('#fCustomer').value.trim();
+      const unit = el('#fUnit').value.trim();
+      const issue = el('#fIssue').value.trim();
+      const priority = el('#fPriority').value;
+      if(!customer || !unit || !issue){ toast('Талбаруудыг бөглөнө үү'); return; }
+      const id = `T-${Math.floor(1000 + Math.random()*9000)}`;
+      const createdAt = new Date().toISOString().slice(0,10);
+      tickets = [{ id, customer, unit, issue, priority, status:'Open', createdAt }, ...tickets];
+      renderTickets(); renderKPIs(); el('#modal').classList.add('hidden'); toast(`Дуудлага үүсгэлээ — ${id}`);
+      el('#fCustomer').value=''; el('#fUnit').value=''; el('#fIssue').value=''; el('#fPriority').value='Medium';
+    });
+
+    // Initial render
+    renderKPIs(); renderTickets(); renderInstalls(); renderInventory();
+  </script>
+</body>
+</html>
